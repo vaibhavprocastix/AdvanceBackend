@@ -2,7 +2,7 @@ import React,{ useState } from 'react';
 import API from '../api';
 import { Link } from 'react-router-dom';
 
-function Signup(){
+function Login(){
     const [email,setEmail]=useState('');
     const [password,setPassword]=useState('');
     const [msg,setMsg]=useState('');
@@ -14,7 +14,7 @@ function Signup(){
         setIsError(false);
 
         try{
-            const response = await API.post('/api/login',{email,password});
+            const response = await API.post('/login',{email,password});
             setIsError(false);
             setMsg(response.data.msg);
             
@@ -44,10 +44,10 @@ function Signup(){
             </form>
             <p>
                 Don't have an account?
-                <Link to="api/signup">Sign up here</Link>
+                <Link to="/signup">Sign up here</Link>
             </p>
         </div>
     )
 }
 
-export default Signup
+export default Login
