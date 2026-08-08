@@ -1,12 +1,14 @@
 import React,{ useState } from 'react';
 import API from '../api';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 function Login(){
     const [email,setEmail]=useState('');
     const [password,setPassword]=useState('');
     const [msg,setMsg]=useState('');
     const [isError,setIsError]=useState(false);
+
+    const navigate = useNavigate();
 
     const handleSubmit = async(e)=>{
         e.preventDefault();
@@ -18,8 +20,20 @@ function Login(){
             setIsError(false);
             setMsg(response.data.msg);
             
+            localStorage.setItem('user', JSON.stringify(response.data.user));
+
             setEmail('');
             setPassword('');
+
+            const userRole = response.data.user?.role;
+
+            setTimeout(()=>{
+                if(userRole === 'admin'){
+                    navigate('/admin/dashboard');
+                }else{
+                    navigate('/dashboard');
+                }
+            },1000);
         }catch(error){
             setIsError(true);
             const errorMsg = error.response?.data?.error || "Something went wrong";
