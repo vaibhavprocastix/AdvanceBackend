@@ -3,13 +3,18 @@ from db import db,DB_URI,User,init_extensions
 from werkzeug.security import generate_password_hash,check_password_hash
 from flask_cors import CORS
 from functools import wraps
-
+from marshmallow import ValidationError
+from schemas import SignupSchema, LoginSchema
 
 app=Flask(__name__)
 init_extensions(app)
 
 with app.app_context():
     db.create_all()
+
+# Instantiate Schema
+signup_schema = SignupSchema
+login_schema = LoginSchema
 
 def admin_required(f):
     @wraps(f)
@@ -31,13 +36,16 @@ def admin_required(f):
 
 @app.route('/api/signup', methods=['POST'])
 def signup():
-    data = request.get_json() or {}
-    email = data.get('email', '').strip()
-    password = data.get('password', '').strip()
-    role = data.get('role','user').strip()
+    json_data = request.get_json() or {}
+
+    try:
+        data = signup_schema.load(json_data)
+    except ValidationError as err:
+        return jsonify({"error":err.messages}),400
     
-    if not email or not password:
-        return jsonify({'status': 'error', 'message': 'Missing fields'}), 400
+    email = data['email']
+    password = data['password']
+    role = data['role']
 
     existing_user = User.query.filter_by(email=email).first()
     if existing_user:
@@ -56,18 +64,18 @@ def signup():
 
 @app.route('/api/login', methods=['POST'])
 def login():
-    data = request.get_json() or {}
-    email = data.get('email', '').strip()
-    password = data.get('password', '').strip()
+    json_data = request.get_json() or {}
 
-    if not email or not password:
-        return jsonify({'error': 'Missing fields'}), 400
+    try:
+        data = login_schema.load(json_data)
+    except ValidationError as err:
+        return jsonify({"errors":err.messages}),400
     
-    user = User.query.filter_by(email=email).first()
-    if not user:
-        return jsonify({'error': 'Invalid credentials'}), 401
+    email = data['email']
+    password = data['password']
 
-    if not check_password_hash(user.password, password):
+    user = User.query.filter_by(email=email).first()
+    if not user or not check_password_hash(user.password,password):
         return jsonify({'error': 'Invalid credentials'}), 401
 
     return jsonify({
