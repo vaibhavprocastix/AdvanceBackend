@@ -1,0 +1,41 @@
+name: Flask Backend CI
+
+on:
+  push:
+    branches: [ "main"]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test:
+    name: Run Backend Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout repository code
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # 2. Install uv package manager
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      # 3. Set up Python environment
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # 4. Install dependencies inside backend/
+      - name: Install Dependencies
+        run: |
+          cd backend
+          uv sync
+
+      # 5. Run tests using pytest via uv
+      - name: Run Tests
+        run: |
+          cd backend
+          uv run pytest test.py
