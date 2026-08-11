@@ -5,30 +5,38 @@ from flask_cors import CORS
 from functools import wraps
 from marshmallow import ValidationError
 from schemas import SignupSchema, LoginSchema
+from errors import (
+    register_error_handlers,
+    UnauthorizedError,
+    ForbiddenError,
+    ConflictError,
+    InternalServerError
+)
 
 app=Flask(__name__)
 init_extensions(app)
+register_error_handlers(app)
 
 with app.app_context():
     db.create_all()
 
 # Instantiate Schema
-signup_schema = SignupSchema
-login_schema = LoginSchema
+signup_schema = SignupSchema()
+login_schema = LoginSchema()
 
 def admin_required(f):
     @wraps(f)
     def decorated_function(*args,**kwargs):
         auth=request.authorization
         if not auth or not auth.username:
-            return jsonify({"error":"Authentication required.Please provide your email."}), 401
+            raise UnauthorizedError("Authentication required. Please provide your email.")
 
         user=User.query.filter_by(email=auth.username).first()
         if not user:
-            return jsonify({"error": "Authenticated user account not found"}), 401
+            raise UnauthorizedError("Authenticated user account not found")
 
         if user.role != "admin":
-            return jsonify({"error": "Forbidden: Requires 'admin' privileges"}), 403
+            raise ForbiddenError("Forbidden: Requires 'admin' privileges")
 
         return f(*args, **kwargs)
     return decorated_function
@@ -38,18 +46,15 @@ def admin_required(f):
 def signup():
     json_data = request.get_json() or {}
 
-    try:
-        data = signup_schema.load(json_data)
-    except ValidationError as err:
-        return jsonify({"error":err.messages}),400
+    data = signup_schema.load(json_data)
     
     email = data['email']
     password = data['password']
-    role = data['role']
+    role = data.get("role","user")
 
     existing_user = User.query.filter_by(email=email).first()
     if existing_user:
-        return jsonify({"error": "Email already registered"}), 409
+        raise ConflictError("Email already registered")
 
     hashed_password = generate_password_hash(password)
     new_user = User(email=email, password=hashed_password,role=role)
@@ -60,23 +65,20 @@ def signup():
         return jsonify({'status': 'success', 'message': 'signup successful'}), 201
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": "DB error, please try again"}), 500
+        raise InternalServerError("Failed to save user to database")
 
 @app.route('/api/login', methods=['POST'])
 def login():
     json_data = request.get_json() or {}
 
-    try:
-        data = login_schema.load(json_data)
-    except ValidationError as err:
-        return jsonify({"errors":err.messages}),400
+    data = login_schema.load(json_data)
     
     email = data['email']
     password = data['password']
 
     user = User.query.filter_by(email=email).first()
     if not user or not check_password_hash(user.password,password):
-        return jsonify({'error': 'Invalid credentials'}), 401
+        raise UnauthorizedError("Invalid email or password")
 
     return jsonify({
         'status': 'success',
