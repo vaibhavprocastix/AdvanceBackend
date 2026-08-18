@@ -1,5 +1,5 @@
 import React,{ useState } from 'react';
-import API from '../api';
+import API from '../api/client';
 import { Link, useNavigate } from 'react-router-dom';
 
 function Signup(){
