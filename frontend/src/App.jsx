@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './components/Login';
 import Signup from './components/Signup';
 import AdminDashboard from './components/adminDashboard';
+import UserDashboard from './components/userDashboard';
 import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
