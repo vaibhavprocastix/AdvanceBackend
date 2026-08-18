@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import API from '../api';
+import API from '../api/client';
 
 function AdminDashboard() {
     const [userList, setUserList] = useState([]); // Store the array of users
