@@ -3,27 +3,44 @@ import API from '../api';
 import { Link, useNavigate } from 'react-router-dom';
 
 function Login(){
-    const [email,setEmail]=useState('');
-    const [password,setPassword]=useState('');
-    const [msg,setMsg]=useState('');
-    const [isError,setIsError]=useState(false);
-
     const navigate = useNavigate();
+
+    const [formData, setFormData] = useState({email:'',password:'',});
+    const[status, setStatus] = useState({loading:false,error:'',fieldErrors:{},success:'',});
+
+    const handleChange=(e)=>{
+        const {name,value} = e.target;
+        setFormData((prev)=>({
+            ...prev,
+            [name]:value,
+        }));
+    };
 
     const handleSubmit = async(e)=>{
         e.preventDefault();
-        setMsg('');
-        setIsError(false);
+        setStatus({
+            loading: true,
+            error:'',
+            fieldErrors:{},
+            success: ''
+        });
+
 
         try{
-            const response = await API.post('/login',{email,password});
-            setIsError(false);
-            setMsg(response.data.msg);
+            const response = await API.post('/login',formData);
             
-            localStorage.setItem('user', JSON.stringify(response.data.user));
+            setStatus({
+                loading: false,
+                error:'',
+                fieldErrors:{},
+                success: response.data.msg || 'Login successful',
+            });
 
-            setEmail('');
-            setPassword('');
+            if(response.data.user){
+                localStorage.setItem('user', JSON.stringify(response.data.user));
+            }
+
+            setFormData({email:'',password:''});
 
             const userRole = response.data.user?.role;
 
@@ -35,33 +52,68 @@ function Login(){
                 }
             },1000);
         }catch(error){
-            setIsError(true);
-            const errorMsg = error.response?.data?.error || "Something went wrong";
-            setMsg(errorMsg);
+            const resData = err.response?.data;
+            setStatus({
+                loading: false,
+                error: resData?.error || 'Invalid email or password.',
+                fieldErrors: resData?.details || {},
+                success: '',
+            });
         }
     };
     return (
         <div className='auth-container'>
             <h2>Login</h2>
-            {msg && (<div style={{color:isError?'red':'green'}}>{msg}</div>)}
+            {status.error && <div style={{ color: 'red', marginBottom: '10px' }}>{status.error}</div>}
+            {status.success && <div style={{ color: 'green', marginBottom: '10px' }}>{status.success}</div>}
 
             <form onSubmit={handleSubmit}>
                 <div>
-                    <label>Email Address:</label>
-                    <input type="email" value={email} onChange={(e)=>setEmail(e.target.value)} required/>
+                    <label htmlFor="login-email">Email Address:</label>
+                    <input
+                        id="login-email"
+                        type="email"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        disabled={status.loading}
+                        required
+                    />
+                    {status.fieldErrors.email && (
+                        <small style={{ color: 'red', display: 'block' }}>
+                            {status.fieldErrors.email.join(', ')}
+                        </small>
+                    )}
                 </div>
+
                 <div>
-                    <label>Password:</label>
-                    <input type="password" value={password} onChange={(e)=>setPassword(e.target.value)}/>
+                    <label htmlFor="login-password">Password:</label>
+                    <input
+                        id="login-password"
+                        type="password"
+                        name="password"
+                        value={formData.password}
+                        onChange={handleChange}
+                        disabled={status.loading}
+                        required
+                    />
+                    {status.fieldErrors.password && (
+                        <small style={{ color: 'red', display: 'block' }}>
+                            {status.fieldErrors.password.join(', ')}
+                        </small>
+                    )}
                 </div>
-                <button type="submit">Login</button>
+
+                <button type="submit" disabled={status.loading}>
+                    {status.loading ? 'Logging in...' : 'Login'}
+                </button>
             </form>
+
             <p>
-                Don't have an account?
-                <Link to="/signup">Sign up here</Link>
+                Don't have an account? <Link to="/signup">Sign up here</Link>
             </p>
         </div>
-    )
+    );
 }
 
-export default Login
+export default Login;
