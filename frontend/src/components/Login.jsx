@@ -52,7 +52,7 @@ function Login(){
                 }
             },1000);
         }catch(error){
-            const resData = err.response?.data;
+            const resData = error.response?.data;
             setStatus({
                 loading: false,
                 error: resData?.error || 'Invalid email or password.',
