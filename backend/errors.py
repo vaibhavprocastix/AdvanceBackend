@@ -1,5 +1,6 @@
 from flask import jsonify
 from marshmallow import ValidationError
+from flask_jwt_extended.exceptions import JWTExtendedException
 
 class APIError(Exception):
     """Base class for application-specific API exceptions."""
@@ -70,4 +71,14 @@ def register_error_handlers(app):
             "code": "INTERNAL_SERVER_ERROR"
         })
         response.status_code = 500
+        return response
+
+    # Catch missing or invalid JWT tokens from flask-jwt-extended
+    @app.errorhandler(JWTExtendedException)
+    def handle_jwt_error(error):
+        response = jsonify({
+            "error": str(error),
+            "code": "UNAUTHORIZED"
+        })
+        response.status_code = 401
         return response

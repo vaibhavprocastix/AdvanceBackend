@@ -115,3 +115,40 @@ def test_admin_dashboard_unauthorized(test_client):
     assert response.status_code == 401
     data = response.get_json()
     assert data["code"] == "UNAUTHORIZED"
+
+def test_login_returns_jwt_and_cookie(test_client):
+    # Seed user
+    hashed_pw = generate_password_hash("SecretPass123!")
+    user = User(email="jwtuser@example.com", password=hashed_pw, role="user")
+    with test_client.application.app_context():
+        db.session.add(user)
+        db.session.commit()
+
+    payload = {"email": "jwtuser@example.com", "password": "SecretPass123!"}
+    response = test_client.post("/api/login", json=payload)
+
+    assert response.status_code == 200
+    data = response.get_json()
+    assert "access_token" in data
+    assert data["user"]["email"] == "jwtuser@example.com"
+    # Check that refresh token cookie was set in the response headers
+    assert any("refresh_token_cookie" in cookie for cookie in response.headers.getlist("Set-Cookie"))
+
+
+def test_admin_dashboard_with_jwt(test_client):
+    # Seed admin user
+    hashed_pw = generate_password_hash("AdminPass123!")
+    admin = User(email="admin@example.com", password=hashed_pw, role="admin")
+    with test_client.application.app_context():
+        db.session.add(admin)
+        db.session.commit()
+
+    # Login to acquire token
+    login_res = test_client.post("/api/login", json={"email": "admin@example.com", "password": "AdminPass123!"})
+    token = login_res.get_json()["access_token"]
+
+    # Access protected route with Bearer header
+    headers = {"Authorization": f"Bearer {token}"}
+    response = test_client.get("/api/admin/dashboard", headers=headers)
+    assert response.status_code == 200
+    assert "users" in response.get_json()

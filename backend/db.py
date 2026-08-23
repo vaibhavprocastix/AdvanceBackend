@@ -2,6 +2,7 @@ import os
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
+from flask import jsonify
 
 db = SQLAlchemy()
 jwt = JWTManager()
@@ -28,6 +29,29 @@ def init_extensions(app):
     app.config['JWT_COOKIE_SECURE'] = False  # Set to True in production with HTTPS
     app.config['JWT_REFRESH_COOKIE_PATH'] = '/api/refresh'
     app.config['JWT_COOKIE_CSRF_PROTECT'] = False  # Set to True for full CSRF protection
+    app.config["JWT_COOKIE_SAMESITE"] = "Lax"
     
     db.init_app(app)
     jwt.init_app(app)
+
+    @jwt.unauthorized_loader
+    def custom_unauthorized_response(err_msg):
+        return (
+            jsonify({"error": "Missing authorization token", "code": "UNAUTHORIZED"}),
+            401,
+        )
+
+    # JWT Callback: Invalid/Expired Token -> Return standard 401 JSON error shape
+    @jwt.invalid_token_loader
+    def custom_invalid_token_response(err_msg):
+        return (
+            jsonify({"error": "Invalid authorization token", "code": "UNAUTHORIZED"}),
+            401,
+        )
+
+    @jwt.expired_token_loader
+    def custom_expired_token_response(jwt_header, jwt_payload):
+        return (
+            jsonify({"error": "Token has expired", "code": "UNAUTHORIZED"}),
+            401,
+        )
