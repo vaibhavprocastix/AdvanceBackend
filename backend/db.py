@@ -17,17 +17,17 @@ class User(db.Model):
 
 def init_extensions(app):
     """Helper to initialize extensions cleanly in one block"""
-    CORS(app,supports_credentials=True)
+    CORS(app,supports_credentials=True,origins=["http://localhost:5173", "http://127.0.0.1:5173"])
     os.makedirs(os.path.dirname(db_path), exist_ok=True)
 
     app.config['SQLALCHEMY_DATABASE_URI'] = DB_URI
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-    # app.config['JWT_SECRET_KEY'] = 'super-secret-key-change-this-in-production'
-    # app.config['JWT_TOKEN_LOCATION'] = ['headers', 'cookies']
-    # app.config['JWT_COOKIE_SECURE'] = False  # Set to True in production with HTTPS
-    # app.config['JWT_REFRESH_COOKIE_PATH'] = '/api/refresh'
-    # app.config['JWT_COOKIE_CSRF_PROTECT'] = False  # Set to True for full CSRF protection
+    app.config['JWT_SECRET_KEY'] = 'super-secret-key-change-this-in-production'
+    app.config['JWT_TOKEN_LOCATION'] = ['headers', 'cookies']
+    app.config['JWT_COOKIE_SECURE'] = False  # Set to True in production with HTTPS
+    app.config['JWT_REFRESH_COOKIE_PATH'] = '/api/refresh'
+    app.config['JWT_COOKIE_CSRF_PROTECT'] = False  # Set to True for full CSRF protection
     
     db.init_app(app)
-    # jwt.init_app(app)
+    jwt.init_app(app)
